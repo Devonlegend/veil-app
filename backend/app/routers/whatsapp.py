@@ -491,6 +491,14 @@ async def whatsapp_webhook(request: Request, db: AsyncSession = Depends(get_sess
         for entry in payload.get("entry", []):
             for change in entry.get("changes", []):
                 value = change.get("value", {})
+                for status in value.get("statuses", []):
+                    if status.get("status") == "failed":
+                        logger.error(
+                            "WhatsApp delivery failed for {}: {}",
+                            status.get("recipient_id"),
+                            status.get("errors"),
+                        )
+
                 for msg in value.get("messages", []):
                     if msg.get("type") != "text":
                         continue
