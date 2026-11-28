@@ -61,8 +61,8 @@ Veil's DeFi layer is a non-custodial settlement and payroll vault system on Sola
 - **Live:** https://yourveil.xyz
 - **Repository:** https://github.com/Treasure-cd/veil-app
 - **Umbra integration:** https://github.com/Treasure-cd/veil-app/blob/main/frontend/src/lib/umbra.ts
-- **Escrow program:** https://github.com/Treasure-cd/veil-app/blob/main/programs/veil_escrow/src/lib.rs (push the untracked `programs/` directory first)
-- **Escrow backend:** https://github.com/Treasure-cd/veil-app/blob/main/backend/app/services/solana_escrow.py (push first)
+- **Escrow program:** https://github.com/Treasure-cd/veil-app/blob/main/programs/veil_escrow/src/lib.rs
+- **Escrow backend:** https://github.com/Treasure-cd/veil-app/blob/main/backend/app/services/solana_escrow.py
 
 ## Suggested 90-second demo
 
@@ -70,11 +70,12 @@ Veil's DeFi layer is a non-custodial settlement and payroll vault system on Sola
 2. Open the checkout link in a second wallet and pay with USDC.
 3. Show the transaction confirmed on Solana and the intent marked paid.
 4. Create a payroll group from a CSV, fund the vault, and release.
-5. If the private flow works on the target cluster, show a private USDC checkout.
+5. Open `/escrow`, create an agreement, initialize, fund, lock, and release after the scheduled time.
+6. If the private flow works on the target cluster, show a private USDC checkout.
 
 ## Submission notes
 
-- **Program address:** `8FD1Wg64zrjWZ75bRU1SMotq3jms1BJU1wtNpLacGfnn` is configured for localnet only. It is not deployed on devnet or mainnet — leave the contract field empty unless you deploy it.
-- **Escrow UI:** the Anchor program and backend service exist, but there is no frontend Escrow route yet. The payroll vault is the demoable DeFi surface; the escrow is program + backend only.
+- **Program address:** `8FD1Wg64zrjWZ75bRU1SMotq3jms1BJU1wtNpLacGfnn` is deployed on devnet and its config is initialized with devnet USDC. It is not deployed on mainnet, so leave the contract field empty for a mainnet-only submission.
+- **Escrow UI:** the Anchor program, backend service, and `/escrow` workspace are all implemented; use the UI for the demo.
 - **Privacy claims:** keep the Umbra wording only if the private checkout/payroll flow works on the cluster you demo. Otherwise swap "integrates Umbra" for "is designed around Umbra," and "private USDC checkout" for "private settlement in progress."
 - **Build timing:** the repository's first commit is 2026-11-03. Answer each event's build-timing question truthfully and disclose prior work where the form allows it.
