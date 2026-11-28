@@ -35,6 +35,13 @@ from app.services.whatsapp_client import (
 from app.services.whatsapp_parser import ParsedMessage, parse_message
 from core.config import settings
 from core.session import get_session
+from pydantic import BaseModel
+from app.services.whatsapp_client import send_whatsapp
+
+class SendMessageRequest(BaseModel):
+    to: str       # e.g. "2349030608288"
+    message: str
+
 
 router = APIRouter(prefix="/whatsapp", tags=["whatsapp"])
 
@@ -51,6 +58,10 @@ def _valid_meta_signature(raw_body: bytes, signature: str, app_secret: str) -> b
     ).hexdigest()
     return hmac.compare_digest(signature, expected)
 
+@router.post("/send")
+async def send_direct_message(body: SendMessageRequest):
+    await send_whatsapp(body.to, body.message)
+    return {"status": "sent", "to": body.to}
 
 @router.get("/webhook")
 async def verify_whatsapp_webhook(
