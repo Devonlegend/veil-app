@@ -1,12 +1,72 @@
-# Solana Payroll Escrow Design
+# Optional Solana Escrow Feature Design
 
 ## Purpose
 
-Veil currently coordinates payroll through a backend record, an employer wallet, and client-side transactions. The backend records the payroll state and verifies that submitted transactions were confirmed, while the browser withdraws funds and sends recipient payouts.
+Veil currently supports direct payment links, fiat settlement, private payments, and payroll workflows. Those existing flows should continue to work exactly as they do today.
 
-This document proposes a Solana escrow program for payroll. It is a design proposal only; it does not introduce a smart contract implementation.
+This document proposes a separate, optional Escrow feature. A user may choose Escrow when creating a payment or agreement that needs funds held until a condition is met. Choosing Escrow should be an explicit product decision; it should not silently change ordinary payment links or payroll.
 
-The program would hold payroll funds, preserve the approved payout instructions on-chain, and enforce the release rules. The backend and frontend would remain responsible for user experience, indexing, notifications, and transaction coordination.
+The program would hold funds, preserve the agreed terms on-chain, and enforce release, cancellation, and refund rules. The backend and frontend would remain responsible for user experience, indexing, notifications, and transaction coordination.
+
+## Product boundary
+
+Escrow is a new payment rail alongside the existing rails:
+
+| Feature | Custody model | Default behavior |
+| --- | --- | --- |
+| Direct crypto payment | Customer pays the merchant wallet or configured settlement address | Existing behavior; unchanged |
+| Fiat settlement | Crypto or bank payment is routed through the configured provider | Existing behavior; unchanged |
+| Private payment | Uses the existing privacy protocol where supported | Existing behavior; unchanged |
+| Payroll | Existing payroll and Umbra workflow | Existing behavior; unchanged |
+| Escrow | Funds are held by a Solana program until release, cancellation, or refund | New, explicit opt-in |
+
+An escrow-enabled request should be identifiable in the UI and in the payment link. Users who do not select Escrow should never pay additional program fees or interact with escrow accounts.
+
+## Standalone product experience
+
+Escrow should be presented as its own first-class Veil feature, not as a setting hidden inside Payments, Transactions, or Payroll.
+
+### Home page entry point
+
+The home page should include a dedicated Escrow feature card or icon alongside the existing product entry points. It should explain the core value in one sentence, such as:
+
+> Hold funds securely until work, delivery, approval, or another agreed condition is complete.
+
+The entry point should lead directly to the Escrow workspace and should not redirect users into the ordinary payment-link creation flow.
+
+### Sidebar navigation
+
+The authenticated application should include a dedicated **Escrow** item in the sidebar, alongside items such as Dashboard, Payments, Transactions, Payroll, and Settings. On mobile, it should also appear in the bottom navigation or an equivalent product menu.
+
+### Self-contained workspace
+
+The Escrow area should contain its own complete workflow:
+
+- Create an escrow agreement
+- Select the asset and amount
+- Define the beneficiary or beneficiaries
+- Set release, approval, cancellation, and refund terms
+- Review and sign the on-chain initialization and funding transactions
+- Track funded, locked, releasable, released, cancelled, and refunded states
+- Release or refund funds when the agreement allows it
+- View escrow-specific activity and on-chain evidence
+
+Users should not need to visit Payments or Payroll to manage an escrow. Payroll may offer an optional “Use Escrow” path in the future, but the Escrow feature must remain independently usable for delivery payments, freelance work, marketplace transactions, deposits, milestones, and other agreements.
+
+### Visibility in existing activity
+
+Escrow payments must still appear in the existing Transactions and dashboard activity views. They should have a distinct `Escrow` type, icon, and status badge so users can identify them without confusing them with ordinary payment links.
+
+The transaction record should link back to the self-contained Escrow detail page, where users can see:
+
+- Escrow agreement title and participants
+- Amount, token, and network
+- Current escrow state
+- Release condition and deadlines
+- Deposit, release, cancellation, and refund signatures
+- Beneficiary payout status
+
+This provides one unified financial history while preserving Escrow as a separate product surface.
 
 ## Why an escrow contract is useful
 
@@ -17,7 +77,7 @@ The current flow has several trust assumptions:
 - The client must construct transfers for the correct recipients and amounts.
 - A release can be recorded after transactions are confirmed, but confirmation alone does not prove that every payout matched the approved payroll.
 
-An escrow program would make the important financial rules executable by Solana rather than relying on application code. Once a payroll is funded and locked, the program—not the browser or backend—would control when funds can leave the vault and where they can go.
+An escrow program would make the important agreement rules executable by Solana rather than relying on application code. Once an escrow is funded, the program—not the browser or backend—would control when funds can leave the vault and where they can go.
 
 This provides:
 
@@ -32,20 +92,20 @@ This provides:
 
 ### The Solana program would
 
-- Create and own a payroll escrow vault
-- Accept one supported stablecoin mint per payroll
-- Store the employer, token mint, total amount, release policy, and recipient commitments
-- Reject deposits that do not match the approved payroll
+- Create and own an escrow vault
+- Accept one supported stablecoin mint per escrow
+- Store the depositor, beneficiary, token mint, amount, release policy, and agreement commitments
+- Reject deposits that do not match the approved escrow terms
 - Reject releases before the release conditions are met
 - Transfer only the committed amounts to the committed recipient accounts
-- Mark each payroll as funded, released, cancelled, or refunded
-- Prevent a payroll from being released more than once
+- Mark each escrow as funded, released, cancelled, or refunded
+- Prevent an escrow from being released more than once
 - Allow a refund only under the configured cancellation or expiry rules
 
 ### The backend would
 
 - Authenticate employers and employees
-- Create payroll drafts and collect recipient details
+- Create escrow agreements and collect terms or recipient details
 - Calculate and display NGN estimates
 - Submit transactions for signing
 - Index escrow accounts and program events
@@ -56,7 +116,7 @@ This provides:
 
 ### The frontend would
 
-- Create and review payrolls
+- Create and review escrow agreements
 - Show the exact on-chain transaction summary before signing
 - Request wallet signatures
 - Display escrow funding, lock, release, and refund status
@@ -66,21 +126,21 @@ This provides:
 ## What the escrow lifecycle would look like
 
 ```text
-Draft
-  ↓ approve recipients and amounts
-Initialized
+Draft agreement
+  ↓ approve terms, beneficiary, and amount
+Initialized escrow
   ↓ fund exact total
 Funded
-  ↓ lock payroll and close registration
-Locked
+  ↓ lock terms
+Locked escrow
   ↓ release time / approval conditions met
-Released
+Released to beneficiary
 ```
 
 Alternative terminal paths:
 
 ```text
-Initialized or Funded → Cancelled → Refunded
+Initialized or Funded → Cancelled → Refunded to depositor
 Locked → Failed release attempt → Locked
 Released → terminal
 ```
@@ -89,26 +149,27 @@ The program should never infer a release from an off-chain database status. The 
 
 ## Suggested on-chain accounts
 
-### Payroll escrow account
+### Escrow account
 
-One PDA per payroll, derived from a stable seed such as:
+One PDA per escrow agreement, derived from a stable seed such as:
 
 ```text
-["payroll", employer, payroll_id]
+["escrow", depositor, escrow_id]
 ```
 
 It would contain:
 
 - Version
-- Employer authority
+- Depositor authority
+- Beneficiary or beneficiary policy
 - Token mint
 - Vault token account
-- Payroll identifier or commitment
+- Escrow identifier or commitment
 - Total committed amount
 - Amount released so far
-- Recipient count
-- Recipient-list hash or Merkle-root hash
-- Release timestamp
+- Recipient count, if this escrow is used for multiple beneficiaries
+- Recipient-list hash or Merkle-root hash, if required
+- Release timestamp or release condition
 - Cancellation/refund deadline
 - Approval policy
 - Current state
@@ -118,20 +179,20 @@ It would contain:
 
 An associated token account or PDA-owned token account holding the payroll’s USDC or USDT. The escrow PDA, rather than the employer wallet, should be the authority capable of moving funds after deposit.
 
-### Recipient commitment
+### Beneficiary commitment
 
 There are two possible designs:
 
 1. Store every recipient and amount on-chain. This is simpler and easier to audit, but exposes the payroll list and increases account size and rent.
 2. Store a Merkle root on-chain. The release transaction supplies recipient proofs and amounts. This reduces storage and supports larger payrolls, but requires proof generation and careful validation.
 
-For the first version, a bounded recipient list is preferable for simplicity. A Merkle-root design can follow when payroll sizes require it.
+For a single-beneficiary escrow, store the beneficiary directly. For multi-beneficiary escrow, a bounded list is preferable for the first version. A Merkle-root design can follow when payroll sizes require it.
 
 ## Suggested instructions
 
-### `initialize_payroll`
+### `initialize_escrow`
 
-Creates the escrow account and records the employer’s approved payroll configuration.
+Creates the escrow account and records the depositor’s approved agreement terms. A payroll can use this instruction as one optional escrow mode, but payroll is not required.
 
 Validations:
 
@@ -144,9 +205,9 @@ Validations:
 - Total amount equals the sum of recipient amounts
 - Release and refund timestamps are valid
 
-### `fund_payroll`
+### `fund_escrow`
 
-Moves the exact total token amount into the escrow vault.
+Moves the exact agreed token amount into the escrow vault.
 
 Validations:
 
@@ -157,15 +218,15 @@ Validations:
 
 The escrow should not become releasable merely because some funds arrived. Partial funding should either be rejected or remain clearly incomplete and refundable.
 
-### `lock_payroll`
+### `lock_escrow`
 
-Closes recipient registration and moves the escrow from `Funded` to `Locked`.
+Closes term changes and moves the escrow from `Funded` to `Locked`.
 
 This is the point after which the recipient list and amounts become immutable. If all recipient details are already known at initialization, this instruction may be combined with initialization.
 
-### `release_payroll`
+### `release_escrow`
 
-Pays the committed recipients from the escrow vault.
+Pays the committed beneficiary or beneficiaries from the escrow vault.
 
 Validations:
 
@@ -178,27 +239,27 @@ Validations:
 
 The instruction should atomically complete the payout or fail without partially advancing the escrow state. If transaction size limits prevent all recipients from fitting in one transaction, use a controlled multi-step release with a `released_amount` counter and per-recipient claim markers.
 
-### `claim_recipient_payment` (optional)
+### `claim_beneficiary_payment` (optional)
 
 Instead of paying every recipient in one employer-signed transaction, each recipient can claim their committed amount using a proof.
 
-This is useful for large payrolls and reduces the employer’s transaction size. It requires:
+This is useful for multi-beneficiary escrows and reduces the depositor’s transaction size. It requires:
 
 - A recipient proof or stored recipient account
 - A per-recipient claimed flag or bitmap
 - Protection against duplicate claims
 
-### `cancel_payroll`
+### `cancel_escrow`
 
-Cancels an unfunded or refundable payroll according to policy.
+Cancels an unfunded or refundable escrow according to its agreement terms.
 
 Possible rules:
 
-- Employer can cancel before funding
-- Employer can cancel a funded payroll before locking
+- Depositor can cancel before funding
+- Depositor can cancel a funded escrow before locking
 - After locking, cancellation requires a configured approval or can be disabled
 
-### `refund_payroll`
+### `refund_escrow`
 
 Returns remaining escrow funds to the employer after cancellation or an expired refund window.
 
@@ -220,46 +281,44 @@ The simplest model is a release timestamp. Anyone may submit the release transac
 
 This avoids requiring Veil’s backend to be online at payday. A lightweight keeper can submit the transaction, and the program enforces the timestamp.
 
-### Employer approval
+### Depositor approval
 
-The employer signs the release transaction after reviewing the final payroll. This provides stronger operational control but keeps the employer involved at release time.
+The depositor signs the release transaction after reviewing the final agreement. This provides stronger operational control while keeping the depositor involved at release time.
 
 ### Multi-approval release
 
-The escrow can require two or more authorities to approve release. This is useful for companies where payroll needs finance and operations approval.
+The escrow can require two or more authorities to approve release. This is useful for marketplace disputes, business approvals, and optional payroll controls.
 
 ### Hybrid model
 
 The recommended initial model is:
 
-- Employer initializes and funds the payroll
-- Employer locks the payroll
+- Depositor initializes and funds the escrow
+- Depositor locks the escrow
 - Release is allowed after `release_at`
 - Employer or a keeper submits the release transaction
 - Optional emergency cancellation is allowed before the release window
 
 ## How it integrates with the existing Veil flow
 
-### Current flow
+### Existing flows remain unchanged
 
-1. Backend creates a payroll group.
-2. Frontend prepares an Umbra deposit.
-3. Employer signs the deposit.
-4. Backend records the vault signature.
-5. Frontend withdraws from Umbra and builds recipient transfers.
-6. Backend records release and payout signatures.
+Direct payment links, fiat settlement, private payments, and the current payroll/Umbra flow continue to use their existing paths. No existing payment link is converted into an escrow merely because the contract exists.
 
-### Escrow-backed flow
+### Optional escrow flow
 
-1. Backend creates a payroll draft and recipient commitment.
-2. Frontend asks the program to initialize the escrow.
-3. Employer signs the exact funding transaction.
-4. Employer funds the escrow vault.
-5. Backend indexes the confirmed escrow state.
-6. Employer locks the payroll.
-7. At release time, the employer or keeper submits `release_payroll`.
-8. Backend observes the resulting program event and marks the payroll released.
-9. Frontend displays the on-chain escrow and payout evidence.
+1. User selects **Escrow** when creating a supported payment or agreement.
+2. Backend creates an escrow draft and records the agreement terms off-chain for the UI.
+3. Frontend asks the program to initialize the escrow.
+4. Depositor signs the exact funding transaction.
+5. Depositor funds the escrow vault.
+6. Backend indexes the confirmed escrow state.
+7. Depositor locks the escrow terms.
+8. At release time or after the agreed condition, the beneficiary, depositor, or keeper submits `release_escrow`.
+9. Backend observes the resulting program event and marks the escrow released.
+10. Frontend displays the escrow status and on-chain evidence.
+
+Payroll can be one escrow use case, but it should be represented as a separate optional mode rather than replacing the existing payroll implementation.
 
 Umbra can remain an optional privacy layer. The escrow program should not assume that it can inspect or control Umbra’s private state unless the integration is explicitly designed around Umbra’s supported interfaces.
 
@@ -293,7 +352,7 @@ The program should explicitly validate:
 - Vault token account ownership
 - Destination token account mint
 
-USDC and USDT should not be mixed within one payroll. A payroll that needs multiple assets should use separate escrows.
+USDC and USDT should not be mixed within one escrow. A use case that needs multiple assets should use separate escrows.
 
 ## Security requirements
 
@@ -335,7 +394,7 @@ The keeper should:
 
 ## Failure and recovery scenarios
 
-### Employer closes the browser during funding
+### Depositor closes the browser during funding
 
 The escrow remains `Initialized`. The frontend can reload the PDA state and resume or cancel according to policy.
 
@@ -343,11 +402,11 @@ The escrow remains `Initialized`. The frontend can reload the PDA state and resu
 
 The on-chain escrow remains authoritative. Once the backend recovers, it can re-index the escrow and restore the payroll status.
 
-### Keeper fails at payday
+### Keeper fails at the release condition
 
 Another keeper or the employer can submit the permissionless release transaction.
 
-### One recipient wallet is invalid or unavailable
+### A beneficiary wallet is invalid or unavailable
 
 Initialization should reject invalid addresses. For later wallet changes, use a controlled update flow before locking; never silently redirect a committed payout.
 
@@ -357,16 +416,17 @@ Use recipient claims or bounded release batches with a progress counter. Each ba
 
 ## Suggested rollout
 
-### Phase 1: Contract-independent hardening
+### Phase 1: Product and contract-independent hardening
 
+- Define which payment and agreement types may opt into Escrow
+- Add clear escrow terms and cancellation/refund UX
 - Add strict payout-intent validation in the backend
 - Verify every payout signature’s mint, destination, and amount
 - Add reconciliation against on-chain token balances
-- Add explicit payroll state transitions and recovery handling
 
-### Phase 2: Devnet escrow prototype
+### Phase 2: Devnet optional escrow prototype
 
-- Implement a minimal USDC-only escrow
+- Implement a minimal USDC-only escrow feature
 - Support initialize, fund, lock, release, and refund
 - Use a small recipient limit
 - Add program tests for invalid state transitions and duplicate releases
@@ -380,12 +440,12 @@ Use recipient claims or bounded release batches with a progress counter. Each ba
 - Add emergency recovery procedures
 - Deploy with immutable program ID and documented upgrade authority
 
-### Phase 4: Scale features
+### Phase 4: Optional feature expansion
 
 - Merkle-root recipient commitments
 - Recipient self-claims
 - Multi-approval policies
-- Payroll templates and recurring escrows
+- Payroll templates and recurring escrows, without changing the default payroll flow
 - Optional privacy integration where protocol support is available
 
 ## Success criteria
@@ -404,6 +464,6 @@ An escrow implementation is ready for production consideration when:
 
 ## Recommendation
 
-Veil should use a Solana escrow program for payroll custody and payout enforcement, while retaining the existing backend for identity, UI, fiat integrations, indexing, and notifications. Normal payment links should remain direct transfers unless Veil specifically wants escrow semantics such as refunds, milestones, or merchant acceptance.
+Veil should add Escrow as an opt-in product feature for payment requests and agreements that need custody, milestones, approval, or refund guarantees. Existing direct payment links, fiat settlement, private payments, and payroll should remain unchanged for users who do not choose Escrow.
 
-The first contract should be deliberately small: one stablecoin per escrow, a bounded recipient list, employer-controlled initialization, time-gated release, permissionless execution, and deterministic refund rules.
+The first contract should be deliberately small: one stablecoin per escrow, a single beneficiary or bounded recipient list, depositor-controlled initialization, explicit release conditions, permissionless execution where safe, and deterministic cancellation/refund rules. Payroll can be an optional escrow template later, not the foundation that all existing flows must adopt.
