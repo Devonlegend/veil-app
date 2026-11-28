@@ -248,6 +248,46 @@ class WhatsAppWebhookTests(unittest.IsolatedAsyncioTestCase):
 
         self.assertEqual(response.status_code, 503)
 
+    def test_failed_delivery_status_is_logged(self) -> None:
+        errors = [{"code": 131047, "title": "Re-engagement message"}]
+        payload = {
+            "object": "whatsapp_business_account",
+            "entry": [
+                {
+                    "changes": [
+                        {
+                            "value": {
+                                "statuses": [
+                                    {
+                                        "status": "sent",
+                                        "recipient_id": "2348012345678",
+                                    },
+                                    {
+                                        "status": "failed",
+                                        "recipient_id": "2348012345678",
+                                        "errors": errors,
+                                    },
+                                ]
+                            }
+                        }
+                    ]
+                }
+            ],
+        }
+
+        with (
+            patch.object(settings, "WHATSAPP_APP_SECRET", APP_SECRET),
+            patch("app.routers.whatsapp.logger.error") as log_error,
+        ):
+            response = self._post_signed_payload(payload)
+
+        self.assertEqual(response.status_code, 200)
+        log_error.assert_called_once_with(
+            "WhatsApp delivery failed for {}: {}",
+            "2348012345678",
+            errors,
+        )
+
     async def test_sender_uses_meta_graph_api(self) -> None:
         with (
             patch.object(settings, "WHATSAPP_ACCESS_TOKEN", "test-access-token"),
