@@ -2,17 +2,15 @@
 
 ### Payments made easy.
 
-**Private payments and payroll on Solana.**
+**Fiat payments, cross-border settlement, and payroll in one place.**
 
-Veil is a payments and payroll app for the people who get paid in chat: WhatsApp vendors, global freelancers, and small teams. It brings payment links, QR checkout, scheduled payroll and opt-in escrow into one place. Customers pay from any Solana wallet, vendors receive naira in their linked bank account, and privacy is opt-in through Umbra.
+Veil is a payments and payroll app for the people who get paid in chat: WhatsApp vendors, global freelancers, and small teams. Customers pay by bank transfer or stablecoin, cross-border clients settle in stablecoins, and vendors receive naira in their linked bank account. Privacy is optional.
 
 **Live app:** [www.yourveil.xyz](https://www.yourveil.xyz)
 
 **Demo video (57s, MP4):** [Open the demo release](https://github.com/Devonlegend/veil-app/releases/tag/demo-video)
 
-**Escrow program (devnet):** [`8FD1Wg64zrjWZ75bRU1SMotq3jms1BJU1wtNpLacGfnn`](https://explorer.solana.com/address/8FD1Wg64zrjWZ75bRU1SMotq3jms1BJU1wtNpLacGfnn?cluster=devnet)
-
-> **Status:** Working prototype. Payment links, WhatsApp checkout, payroll, and opt-in escrow are implemented. The escrow program is deployed on devnet; the mainnet deployment is pending. Private checkout and payroll vaults use Umbra where the connected cluster and wallet support it; fiat settlement requires FossaPay credentials. See [Project Status](#project-status) for the full breakdown.
+> **Status:** Working prototype. Bank-transfer and stablecoin checkout, WhatsApp payment links, payroll, and opt-in escrow are implemented. Fiat payouts require FossaPay credentials. The escrow program is deployed on devnet; the mainnet deployment is pending. Optional private receiving and payroll vaults use Umbra. See [Project Status](#project-status) for the full breakdown.
 
 ---
 
@@ -21,19 +19,6 @@ Veil is a payments and payroll app for the people who get paid in chat: WhatsApp
 - **Live app:** https://www.yourveil.xyz
 - **Demo video (MP4, 57s):** https://github.com/Devonlegend/veil-app/releases/tag/demo-video
 - **What the video shows:** WhatsApp checkout, creating a payment request and QR code, the transaction list, the escrow workspace, and payroll.
-
-## Deployed Program
-
-Veil's escrow program is a Rust program built with **Anchor** and deployed to **Solana devnet**. It is not a generic SPL transfer: it enforces the committed recipients and amounts, gates release by time, supports batched releases, and exposes cancel and refund paths.
-
-| Network | Program ID | Framework |
-|---|---|---|
-| Devnet | `8FD1Wg64zrjWZ75bRU1SMotq3jms1BJU1wtNpLacGfnn` | Anchor / Rust |
-
-- **Explorer:** https://explorer.solana.com/address/8FD1Wg64zrjWZ75bRU1SMotq3jms1BJU1wtNpLacGfnn?cluster=devnet
-- **ProgramData:** `5sHQek81zhnwUmr2kxoQ2dDa5qt7WKsa3PSjjcVts3si`
-- **Config PDA:** `3CwD96BYJy1k4LR9grcCkTg76tKyZZSaekVVQJ7gZNqp` (initialized with devnet USDC `4zMMC9srt5Ri5X14GAgXhaHii3GnPAEERYPJgZJDncDU`)
-- **Mainnet:** not deployed yet.
 
 ---
 
@@ -46,7 +31,7 @@ Commerce in Nigeria runs on DMs, but payments are scattered across disconnected 
 - **~55% of Nigeria's GDP is informal** (Moody's). Most of that commerce happens in chat.
 - **~9%** is the average cost to send $200 to sub-Saharan Africa, versus **~6%** globally (World Bank). Getting paid from abroad is still slow and expensive.
 
-**Public blockchains expose everything.** A vendor who accepts crypto publishes their balance and transaction history; a team paid on-chain publishes everyone's salary. For people whose income is their livelihood, that is a real cost.
+**Payment history is exposed.** A vendor who accepts digital payments can reveal their full transaction history and balance; a team paid digitally can make everyone's salary visible. For people whose income is their livelihood, that is a real cost.
 
 ## One Product, Three People
 
@@ -62,55 +47,52 @@ No account for payers. No extra app for the vendor.
 
 1. Send a message on WhatsApp.
 2. Get an instant payment link or QR.
-3. The customer pays without signing up.
+3. The customer pays by bank transfer or stablecoin, without signing up.
 4. Naira lands in the linked bank account.
 
 ### Borderless
 
 No correspondent banks. No waiting days.
 
-- The client pays from abroad.
-- The payment settles in **USDT on Solana**.
-- Naira reaches the linked Nigerian bank account in seconds.
+- The client pays from abroad, in fiat or stablecoin.
+- Veil settles the cross-border leg in stablecoins.
+- Naira reaches the linked Nigerian bank account.
 
-USDC and SOL are also supported where the mint is configured.
+### Private When You Want It
 
-### Opt-In Privacy
+Privacy is optional.
 
-Powered by **Umbra**.
-
-- **Private receiving** — shield incoming earnings so the main balance stays private.
+- **Private receiving** — keep incoming earnings out of public view.
 - **Private payroll vaults** — pay a team in one batch without making salaries public.
 
-Privacy is opt-in. Public checkout remains a normal SPL transfer; private checkout uses Umbra shielded notes; fiat settlement is handled by FossaPay.
+Public payments remain available; the private option is there when it matters.
 
 ## Features
 
-### WhatsApp checkout
-The bot creates a payment intent from a chat and replies with a checkout link. Customers pay from any Solana wallet; they do not need a Veil account. Implemented.
+### Accept payments in chat
+Customers can pay by Nigerian bank transfer or stablecoin from the same checkout link. Payers do not need an account, and vendors do not need another app.
 
 ### Payment links and QR
-Create a request in NGN, share a link or QR, and settle in USDT, USDC or SOL. The `/pay/:id` checkout works without a merchant app.
+Create a request in naira, share a link or QR, and get paid. The checkout works in any chat and on any phone.
 
-### Borderless settlement
-USDT on Solana keeps cross-border payments fast and cheap. FossaPay/Paj settles fiat payouts to a linked Nigerian bank account.
+### Cross-border settlement
+International clients pay from abroad. Veil settles the cross-border leg in stablecoins and pays out naira to the linked bank account.
 
 ### Payroll
-Add recipients manually or import a CSV, set a release date, fund once, and release. Payroll funding uses the Umbra encrypted vault where supported.
-
-### Privacy
-Umbra private receiving and private payroll vaults. The public rail remains available as a fallback.
+Add recipients manually or import a CSV, set a release date, fund once, and release. Optional private payroll vaults keep salaries out of public view.
 
 ### Escrow
-The Anchor/Rust escrow program (`programs/veil_escrow`) holds SPL tokens in a PDA vault, enforces recipient and amount commitments, gates release by time, supports batched releases, and exposes cancel and refund paths. The `/escrow` workspace and API are included.
+Hold funds until delivery, then release them in a batch. Cancel and refund paths are included. This is an opt-in rail for conditional payments.
 
-> **You don't need to know it's on-chain. That's the point.**
+> **You don't need to know how it settles. That's the point.**
 
-**Powered by USDT (Tether) · Built on Solana** · [yourveil.xyz](https://www.yourveil.xyz)
+**Settlement infrastructure:** USDT on Solana · optional privacy with Umbra · [yourveil.xyz](https://www.yourveil.xyz)
 
 Sources: Moody's (Nigeria informal economy); [World Bank Remittance Prices Worldwide](https://remittanceprices.worldbank.org/).
 
 ---
+
+> **Product experience:** fiat-first. Customers pay by bank transfer or stablecoin; vendors receive naira. The Solana components below are the settlement and escrow infrastructure behind that experience.
 
 ## Technology Stack
 
@@ -148,6 +130,21 @@ Veil uses Solana libraries and SDKs across the stack:
 | Backend chain reader | `backend/app/services/solana_escrow.py` — `solders`/`solana-py` account parsing and transaction verification |
 | Payments | USDC/SOL SPL transfers, associated token accounts, on-chain confirmation checks |
 | Privacy | Umbra shielded USDC checkout and encrypted payroll deposits/withdrawals |
+
+---
+
+## Deployed Program
+
+Veil's escrow program is a Rust program built with **Anchor** and deployed to **Solana devnet**. It is not a generic SPL transfer: it enforces the committed recipients and amounts, gates release by time, supports batched releases, and exposes cancel and refund paths.
+
+| Network | Program ID | Framework |
+|---|---|---|
+| Devnet | `8FD1Wg64zrjWZ75bRU1SMotq3jms1BJU1wtNpLacGfnn` | Anchor / Rust |
+
+- **Explorer:** https://explorer.solana.com/address/8FD1Wg64zrjWZ75bRU1SMotq3jms1BJU1wtNpLacGfnn?cluster=devnet
+- **ProgramData:** `5sHQek81zhnwUmr2kxoQ2dDa5qt7WKsa3PSjjcVts3si`
+- **Config PDA:** `3CwD96BYJy1k4LR9grcCkTg76tKyZZSaekVVQJ7gZNqp` (initialized with devnet USDC `4zMMC9srt5Ri5X14GAgXhaHii3GnPAEERYPJgZJDncDU`)
+- **Mainnet:** not deployed yet.
 
 ---
 
@@ -393,7 +390,7 @@ Feature availability may change as development progresses.
 
 ## Built With
 
-Veil is an independent project exploring how blockchain infrastructure can simplify everyday financial workflows for vendors and small businesses, without making them give up their financial privacy.
+Veil is an independent project exploring how payments infrastructure can simplify everyday financial workflows for vendors and small businesses, without making them give up their financial privacy.
 
 ---
 
