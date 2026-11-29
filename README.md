@@ -6,7 +6,7 @@ Veil is a payment and payroll platform for vendors, freelancers and small busine
 
 **Live app:** [www.yourveil.xyz](https://www.yourveil.xyz)
 
-**Demo video (57s):** [Watch the demo](https://github.com/Devonlegend/veil-app/releases/tag/demo-video)
+**Demo video (57s, MP4):** [Open the demo release](https://github.com/Devonlegend/veil-app/releases/tag/demo-video)
 
 **Escrow program (devnet):** [`8FD1Wg64zrjWZ75bRU1SMotq3jms1BJU1wtNpLacGfnn`](https://explorer.solana.com/address/8FD1Wg64zrjWZ75bRU1SMotq3jms1BJU1wtNpLacGfnn?cluster=devnet)
 
@@ -17,7 +17,7 @@ Veil is a payment and payroll platform for vendors, freelancers and small busine
 ## Demo
 
 - **Live app:** https://www.yourveil.xyz
-- **Demo video:** https://github.com/Devonlegend/veil-app/releases/tag/demo-video (57 seconds)
+- **Demo video (MP4, 57s):** https://github.com/Devonlegend/veil-app/releases/tag/demo-video
 - **What the video shows:** WhatsApp checkout, creating a payment request and QR code, the transaction list, the escrow workspace, and payroll.
 
 ## Deployed Program
