@@ -1,8 +1,10 @@
 # Veil
 
-### Private payments and payroll on Solana.
+### Payments made easy.
 
-Veil is a payment and payroll platform for vendors, freelancers and small businesses who get paid in stablecoins. It brings payment requests, checkout links, QR codes, WhatsApp checkout, scheduled payroll and opt-in escrow into one place, and uses Umbra's privacy protocol so that what you earn doesn't have to sit on a public ledger.
+**Private payments and payroll on Solana.**
+
+Veil is a payments and payroll app for the people who get paid in chat: WhatsApp vendors, global freelancers, and small teams. It brings payment links, QR checkout, scheduled payroll and opt-in escrow into one place. Customers pay from any Solana wallet, vendors receive naira in their linked bank account, and privacy is opt-in through Umbra.
 
 **Live app:** [www.yourveil.xyz](https://www.yourveil.xyz)
 
@@ -37,96 +39,76 @@ Veil's escrow program is a Rust program built with **Anchor** and deployed to **
 
 ## The Problem
 
-**Getting paid is hard for small vendors.** For social commerce vendors and independent businesses, collecting payment often means switching between apps, waiting for delayed bank alerts, and dodging fake receipts.
+**Money moves through chat. Payments don't.**
 
-**Crypto fixes speed, but adds friction.** Stablecoins on Solana are fast and resist inflation, but accepting them manually means:
-- Generating and sharing long wallet addresses.
-- Explaining payment instructions to customers.
-- Tracking incoming transactions by hand.
-- Coordinating multiple transfers when paying staff or collaborators.
+Commerce in Nigeria runs on DMs, but payments are scattered across disconnected apps, bank transfers, and screenshots.
 
-**Public blockchains expose everything.** Every payment is recorded openly. A vendor who accepts crypto exposes their full transaction history, their customers and their balance to anyone who looks up their wallet. A team paid on-chain publishes everyone's salary. For people whose income is their livelihood, that is a real cost, and it keeps many from using crypto payments at all.
+- **~55% of Nigeria's GDP is informal** (Moody's). Most of that commerce happens in chat.
+- **~9%** is the average cost to send $200 to sub-Saharan Africa, versus **~6%** globally (World Bank). Getting paid from abroad is still slow and expensive.
 
-## The Solution
+**Public blockchains expose everything.** A vendor who accepts crypto publishes their balance and transaction history; a team paid on-chain publishes everyone's salary. For people whose income is their livelihood, that is a real cost.
 
-Veil provides one interface for collecting payments and paying people, designed so that financial details don't have to be public.
+## One Product, Three People
 
-Vendors create payment requests, share a checkout link or QR code in any chat, and let customers pay from their own Solana wallet. For payroll, vendors prepare a list of recipients, import it from a CSV, and schedule a release date.
+Same product. Same simple flow.
 
-Veil integrates Umbra for private USDC checkout and encrypted payroll vaults. The public checkout rail remains a standard SPL transfer; the private rail uses Umbra where the connected cluster and wallet support it.
-
----
-
-## Features
-
-### 1. Privacy
-
-Veil integrates Umbra for private USDC checkout and encrypted payroll vaults. The goal is for payment amounts and balances to stay off the public ledger, and for payroll amounts to stay hidden from other recipients and outside observers.
-
-**Status:** the Umbra integration is implemented in the app (`frontend/src/lib/umbra.ts`). The privacy guarantee depends on the rail used: public checkout is a normal SPL transfer; private checkout uses Umbra shielded notes; fiat settlement is handled by FossaPay. Private flows require a cluster supported by Umbra and a wallet that can sign the required transactions.
-
-### 2. Payment Collection
-
-Vendors generate payment requests containing a description, an amount and a preferred token. Each request is shared as a payment link or QR code. Customers open the link, connect their Solana wallet and complete the payment. Customers do not need a Veil account.
-
-**Implemented:** a WhatsApp bot creates payment intents from chat and replies with a checkout link. The web app exposes the same checkout flow.
-
-**Planned integrations:**
-- A Telegram bot for generating payment requests from chat.
-- NFC tap-to-pay, allowing compatible phones to act as payment terminals, a point of sale with no extra hardware.
-
-### 3. Multi-token Payments
-
-The prototype supports:
-- USDC
-- SOL
-- USDT on networks where the mint is configured
-
-Stablecoins give vendors a payment option that is less exposed to cryptocurrency price swings.
-
-### 4. Payroll Management
-
-Veil is designed to simplify payments to employees, contractors and other recipients. Vendors specify:
-- Recipient names.
-- Solana wallet addresses.
-- Payment amounts.
-- A release date and time.
-
-Recipients can be entered one by one or imported from a CSV file. Payroll funding uses the Umbra encrypted vault where supported; release sends verified USDC payouts to each recipient. FossaPay can settle fiat payouts to Nigerian bank accounts. Recurring schedules (weekly, bi-weekly and monthly) are planned.
-
-### 5. Fund Management
-
-Veil's payroll workflow is designed around a vault that holds funds until their scheduled release, so a payroll can be funded once instead of through many individual transfers. The aim is for individual recipient amounts to stay hidden from other recipients and from outside observers.
-
-**Status:** implemented with the Umbra encrypted payroll vault. Funds are deposited once, then released to recipients. The separate escrow program handles conditional payments and is documented below.
-
-### 6. Escrow
-
-The Anchor escrow program (`programs/veil_escrow`) holds one SPL token per agreement in a PDA-owned vault. The depositor commits a recipient list, amounts and a release time. After the release window, anyone can release recipients in batches; the program enforces destinations and amounts, prevents double payment with a bitmap, and exposes cancel (unfunded) and refund (pre-release) paths. The `/escrow` workspace and the API are included.
-
----
+- **WhatsApp Vendor** — collects customer payments right inside chat.
+- **Global Freelancer** — bills international clients with one link.
+- **Small Team** — pays staff together in one scheduled batch.
 
 ## How It Works
 
-### Payment Collection
+No account for payers. No extra app for the vendor.
 
-1. A vendor connects their Solana wallet.
-2. The vendor creates a payment request.
-3. Veil generates a payment link and QR code.
-4. The vendor shares it with the customer in any chat.
-5. The customer opens the link and connects their wallet.
-6. The customer approves and signs the transaction.
-7. Funds are transferred to the vendor's wallet.
+1. Send a message on WhatsApp.
+2. Get an instant payment link or QR.
+3. The customer pays without signing up.
+4. Naira lands in the linked bank account.
 
-Private checkout changes step 7 so the payment is routed through Umbra where supported, rather than directly to the vendor's main wallet. The public rail remains a standard on-chain transfer.
+### Borderless
+
+No correspondent banks. No waiting days.
+
+- The client pays from abroad.
+- The payment settles in **USDT on Solana**.
+- Naira reaches the linked Nigerian bank account in seconds.
+
+USDC and SOL are also supported where the mint is configured.
+
+### Opt-In Privacy
+
+Powered by **Umbra**.
+
+- **Private receiving** — shield incoming earnings so the main balance stays private.
+- **Private payroll vaults** — pay a team in one batch without making salaries public.
+
+Privacy is opt-in. Public checkout remains a normal SPL transfer; private checkout uses Umbra shielded notes; fiat settlement is handled by FossaPay.
+
+## Features
+
+### WhatsApp checkout
+The bot creates a payment intent from a chat and replies with a checkout link. Customers pay from any Solana wallet; they do not need a Veil account. Implemented.
+
+### Payment links and QR
+Create a request in NGN, share a link or QR, and settle in USDT, USDC or SOL. The `/pay/:id` checkout works without a merchant app.
+
+### Borderless settlement
+USDT on Solana keeps cross-border payments fast and cheap. FossaPay/Paj settles fiat payouts to a linked Nigerian bank account.
 
 ### Payroll
+Add recipients manually or import a CSV, set a release date, fund once, and release. Payroll funding uses the Umbra encrypted vault where supported.
 
-1. A vendor prepares a payroll list.
-2. Recipient details and amounts are added individually or imported through CSV.
-3. The vendor chooses a release date and time.
-4. Funds are prepared and held through the vault workflow.
-5. Payouts are released on schedule.
+### Privacy
+Umbra private receiving and private payroll vaults. The public rail remains available as a fallback.
+
+### Escrow
+The Anchor/Rust escrow program (`programs/veil_escrow`) holds SPL tokens in a PDA vault, enforces recipient and amount commitments, gates release by time, supports batched releases, and exposes cancel and refund paths. The `/escrow` workspace and API are included.
+
+> **You don't need to know it's on-chain. That's the point.**
+
+**Powered by USDT (Tether) · Built on Solana** · [yourveil.xyz](https://www.yourveil.xyz)
+
+Sources: Moody's (Nigeria informal economy); [World Bank Remittance Prices Worldwide](https://remittanceprices.worldbank.org/).
 
 ---
 
