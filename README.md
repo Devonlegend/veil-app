@@ -248,7 +248,8 @@ The frontend handles the user interface, wallet interactions, transaction signin
 
 - Node.js 20+
 - pnpm
-- Python 3.12+
+- Python 3.14+
+- uv
 - PostgreSQL
 - Rust, Solana CLI and Anchor (for the escrow program)
 - A Solana-compatible wallet, such as Phantom or Solflare
